@@ -32,6 +32,8 @@ RUN pip install grpcio-tools==1.86.1 \
 FROM builder AS test
 RUN python -c "import tomllib; print('\n'.join(tomllib.load(open('pyproject.toml','rb'))['project']['optional-dependencies']['dev']))" > /tmp/requirements-dev.txt \
     && pip install -r /tmp/requirements-dev.txt
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY tests ./tests
 CMD ["pytest", "-v"]
 

@@ -50,8 +50,8 @@ Se a porta 8000 ou 50051 já estiver ocupada na sua máquina, troque só a porta
 |---|---|---|---|
 | `id` | `id` | UUID v4 em texto (GraphQL: `ID!`) | Gerado na criação; é o mesmo nas três interfaces |
 | `customerName` | `customer_name` | texto | Obrigatório, 1 a 120 caracteres (espaços nas pontas são removidos) |
-| `price` | `price` | decimal em texto, 2 casas (ex.: `"100.50"`) | Maior que zero, no máximo 2 casas decimais |
-| `tax` | `tax` | decimal em texto, 2 casas | Maior ou igual a zero, no máximo 2 casas decimais |
+| `price` | `price` | decimal em texto, 2 casas (ex.: `"100.50"`) | Maior que zero, até 9999999999.99, no máximo 2 casas decimais |
+| `tax` | `tax` | decimal em texto, 2 casas | Maior ou igual a zero, até 9999999999.99, no máximo 2 casas decimais |
 | `finalPrice` | `final_price` | decimal em texto, 2 casas | Calculado: `price + tax` (não é armazenado) |
 | `createdAt` | `created_at` | data/hora UTC — REST/GraphQL: ISO 8601; gRPC: `google.protobuf.Timestamp` | Definido na criação |
 
@@ -195,7 +195,7 @@ src/orders/
 │   └── migrate.py          # Executor de migrações usado pelo Compose
 └── main.py                 # Raiz de composição: injeta o repositório nos casos de uso
 migrations/                 # Alembic (versions/0001_create_orders_table.py)
-tests/                      # unit/, adapters/, infrastructure/ — nenhum precisa de servidor ou Postgres
+tests/                      # unit/, adapters/, infrastructure/ sem servidor nem Postgres; e2e/ contra a stack no ar
 ```
 
 ### Decisões
@@ -252,6 +252,17 @@ python -m venv .venv
 
 Qualidade estática: `ruff check .`, `ruff format --check .` e `mypy` (modo strict).
 
+### Teste de ponta a ponta (opcional)
+
+```bash
+docker compose run --rm e2e
+```
+
+Sobe `db`, `migrate` e `app` (se ainda não estiverem no ar) e, pela rede, faz o mesmo que a
+avaliação: cria dois pedidos por REST e confere, pelos ids devolvidos, que cada um aparece uma
+única vez e com os mesmos valores no REST, no GraphQL e no gRPC, com Postgres real. Fica fora do
+`pytest` padrão (marcador `e2e`), por isso o run normal mostra `1 deselected`.
+
 ### O que cada grupo cobre
 
 | Arquivo | O que prova |
@@ -261,6 +272,8 @@ Qualidade estática: `ruff check .`, `ruff format --check .` e `mypy` (modo stri
 | `tests/unit/test_order.py` | Invariantes do domínio (ids únicos, 2 casas decimais, valores negativos, NaN etc.) |
 | `tests/adapters/test_interfaces.py` | REST, GraphQL e gRPC sobre o mesmo caso de uso (FastAPI `TestClient`, `schema.execute_sync` e chamada direta ao servicer): lista vazia nas três, pedidos criados por REST aparecem com mesmo id e valores equivalentes nas três, e cada interface traduz a falha de leitura (`503`, `ORDERS_UNAVAILABLE`, `UNAVAILABLE`) |
 | `tests/infrastructure/test_sql_repository.py` | Repositório SQL contra SQLite em memória: grava/lê e converte erro do driver em `OrderReadError` preservando a causa |
+| `tests/infrastructure/test_migrate.py` | Migrações idempotentes; falha registra o erro e devolve código 1 (o que impede a aplicação de subir) |
+| `tests/e2e/test_three_interfaces.py` | Ponta a ponta com a stack no ar (só com `docker compose run --rm e2e`) |
 
 ### Como interpretar o resultado
 

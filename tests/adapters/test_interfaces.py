@@ -4,6 +4,7 @@ REST usa o TestClient do FastAPI (em memória), GraphQL executa o schema direto
 e gRPC chama o servicer com um contexto falso.
 """
 
+from datetime import UTC, datetime
 from typing import Any, NoReturn
 
 import grpc
@@ -97,7 +98,10 @@ def test_order_created_by_rest_is_visible_and_equivalent_in_all_interfaces(
         assert message.price == order["price"]
         assert message.tax == order["tax"]
         assert message.final_price == order["finalPrice"]
-        assert message.created_at.ToJsonString() == order["createdAt"]
+        # Mesmo instante; o JSON do protobuf pode encurtar a fração (".120Z" = ".120000Z").
+        assert message.created_at.ToDatetime(tzinfo=UTC) == datetime.fromisoformat(
+            order["createdAt"]
+        )
 
     ana = next(o for o in expected.values() if o["customerName"] == "Ana Souza")
     assert (ana["price"], ana["tax"], ana["finalPrice"]) == ("100.50", "10.05", "110.55")

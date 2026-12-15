@@ -63,5 +63,20 @@ services:
       target: test
     profiles: ["test"]
 
+  # Ponta a ponta contra a stack no ar: docker compose run --rm e2e
+  # (sobe db, migrate e app se ainda não estiverem rodando).
+  e2e:
+    build:
+      context: .
+      target: test
+    profiles: ["test"]
+    command: ["pytest", "-v", "-m", "e2e"]
+    environment:
+      E2E_HTTP_URL: http://app:8000
+      E2E_GRPC_TARGET: app:50051
+    depends_on:
+      app:
+        condition: service_healthy
+
 volumes:
   pgdata:

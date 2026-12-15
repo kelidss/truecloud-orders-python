@@ -38,7 +38,9 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers"
+# Os testes e2e precisam da stack no ar: ficam fora do run padrão (docker compose run --rm e2e).
+addopts = "-ra --strict-markers -m 'not e2e'"
+markers = ["e2e: ponta a ponta contra a aplicação rodando (REST, GraphQL e gRPC pela rede)"]
 pythonpath = ["src"]
 
 [tool.ruff]
