@@ -1,0 +1,67 @@
+name: truecloud-orders
+
+# Valores locais padrão: nada precisa ser configurado para rodar.
+x-app: &app
+  image: truecloud-orders:local
+  build:
+    context: .
+    target: runtime
+  environment:
+    DATABASE_URL: postgresql+psycopg://orders:orders@db:5432/orders
+    LOG_LEVEL: INFO
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: orders
+      POSTGRES_PASSWORD: orders
+      POSTGRES_DB: orders
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # TCP (-h 127.0.0.1) de propósito: durante o init o Postgres só escuta no
+      # socket Unix, então o check só passa quando o servidor definitivo aceita conexões.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U orders -d orders"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  # Roda uma vez, depois que o banco aceita conexões. Se falhar (exit 1),
+  # o erro fica no log e o serviço "app" não é iniciado.
+  migrate:
+    <<: *app
+    command: ["python", "-m", "orders.infrastructure.migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    <<: *app
+    ports:
+      # Porta do host sobrescrevível se já estiver em uso (ex.: HTTP_HOST_PORT=8080 docker compose up).
+      - "${HTTP_HOST_PORT:-8000}:8000"   # REST (/order) + GraphQL (/graphql)
+      - "${GRPC_HOST_PORT:-50051}:50051" # gRPC
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Fora do "docker compose up": docker compose run --rm tests
+  tests:
+    build:
+      context: .
+      target: test
+    profiles: ["test"]
+
+volumes:
+  pgdata:
