@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "truecloud-orders"
+version = "1.0.0"
+description = "Listagem de pedidos exposta por REST, gRPC e GraphQL sobre um único caso de uso (Clean Architecture)."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "alembic==1.20.1",
+    "fastapi==0.168.1",
+    "grpcio==1.86.1",
+    "grpcio-reflection==1.86.1",
+    "protobuf>=6.31,<8",
+    "psycopg[binary]==3.3.10",
+    "pydantic==2.14.4",
+    "sqlalchemy==2.1.10",
+    "strawberry-graphql==0.345.4",
+    "uvicorn==0.57.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "grpcio-tools==1.86.1",
+    "httpx2==2.18.1",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "ruff==0.17.7",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"orders.adapters.grpc.proto" = ["*.proto", "*.pyi"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["src/orders/adapters/grpc/proto/*_pb2*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+mypy_path = "src"
+packages = ["orders"]
+exclude = ["_pb2(_grpc)?\\.pyi?$"]
+
+# Código gerado pelo protoc e bibliotecas gRPC/protobuf não trazem tipos completos.
+[[tool.mypy.overrides]]
+module = ["orders.adapters.grpc.proto.*", "grpc.*", "grpc_reflection.*", "google.protobuf.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = ["orders.adapters.grpc.*"]
+disallow_untyped_calls = false
+disallow_subclassing_any = false
+
+# Os decoradores do Strawberry não são tipados para o mypy.
+[[tool.mypy.overrides]]
+module = ["orders.adapters.graphql.*"]
+disallow_untyped_decorators = false
