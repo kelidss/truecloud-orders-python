@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package orders.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Serviço interno de consulta de pedidos.
+service OrderService {
+  // Lista todos os pedidos. Com o banco vazio, devolve `orders` vazio.
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+}
+
+message ListOrdersRequest {}
+
+message ListOrdersResponse {
+  repeated Order orders = 1;
+}
+
+message Order {
+  // UUID v4 em texto, o mesmo identificador devolvido pelo POST /order.
+  string id = 1;
+  string customer_name = 2;
+  // Valores monetários como decimal em texto com 2 casas (ex.: "100.50"),
+  // para não perder precisão com ponto flutuante.
+  string price = 3;
+  string tax = 4;
+  string final_price = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
