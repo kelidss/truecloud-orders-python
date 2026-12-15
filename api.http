@@ -1,0 +1,50 @@
+### Requisições REST prontas (VS Code REST Client, JetBrains HTTP Client ou httpyac).
+### Rode na ordem: crie os dois pedidos e depois liste. Os ids retornados na
+### criação são os mesmos que aparecem no gRPC e no GraphQL (exemplos no README).
+
+@baseUrl = http://localhost:8000
+
+### 1. Criar o primeiro pedido -> 201 Created
+# @name createFirstOrder
+POST {{baseUrl}}/order
+Content-Type: application/json
+
+{
+  "customerName": "Ana Souza",
+  "price": "100.50",
+  "tax": "10.05"
+}
+
+### 2. Criar o segundo pedido (distinto) -> 201 Created
+# @name createSecondOrder
+POST {{baseUrl}}/order
+Content-Type: application/json
+
+{
+  "customerName": "Bruno Lima",
+  "price": "250.00",
+  "tax": "25.00"
+}
+
+### 3. Listar os pedidos -> 200 OK
+GET {{baseUrl}}/order
+Accept: application/json
+
+### 4. (Opcional) Pedido inválido -> 422 Unprocessable Content
+POST {{baseUrl}}/order
+Content-Type: application/json
+
+{
+  "customerName": "Carla Dias",
+  "price": "-10.00",
+  "tax": "0"
+}
+
+### 5. (Opcional) A mesma listagem via GraphQL
+POST {{baseUrl}}/graphql
+Content-Type: application/json
+
+{
+  "operationName": "ListOrders",
+  "query": "query ListOrders { listOrders { id customerName price tax finalPrice createdAt } }"
+}
