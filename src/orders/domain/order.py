@@ -11,6 +11,8 @@ from orders.domain.errors import InvalidOrderError
 
 CENTS = Decimal("0.01")
 MAX_CUSTOMER_NAME_LENGTH = 120
+# Maior valor que cabe em NUMERIC(12,2): 10 dígitos inteiros e 2 decimais.
+MAX_AMOUNT = Decimal("9999999999.99")
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,6 +24,7 @@ class Order:
         customer_name: nome do cliente (1 a 120 caracteres).
         price: valor do pedido, decimal com 2 casas, maior que zero.
         tax: imposto, decimal com 2 casas, maior ou igual a zero.
+        (price e tax vão até 9.999.999.999,99.)
         created_at: instante de criação em UTC.
         final_price: derivado, price + tax (não é armazenado).
     """
@@ -77,6 +80,9 @@ def _to_money(field: str, value: Decimal | int | str) -> Decimal:
         raise InvalidOrderError(f"{field} must be a decimal number") from exc
     if not amount.is_finite():
         raise InvalidOrderError(f"{field} must be a finite number")
+    # Antes do quantize: um valor enorme (ex.: 1e30) estouraria a precisão do Decimal.
+    if abs(amount) > MAX_AMOUNT:
+        raise InvalidOrderError(f"{field} must be at most {MAX_AMOUNT}")
     if amount != amount.quantize(CENTS):
         raise InvalidOrderError(f"{field} must have at most 2 decimal places")
     return amount.quantize(CENTS)

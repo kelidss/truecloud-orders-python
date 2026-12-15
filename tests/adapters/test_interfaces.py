@@ -103,8 +103,9 @@ def test_order_created_by_rest_is_visible_and_equivalent_in_all_interfaces(
     assert (ana["price"], ana["tax"], ana["finalPrice"]) == ("100.50", "10.05", "110.55")
 
 
-def test_rest_rejects_invalid_order_with_422(client: TestClient) -> None:
-    response = client.post("/order", json={"customerName": "Ana", "price": "-1", "tax": "0"})
+@pytest.mark.parametrize("price", ["-1", "99999999999.00", "1e30"])
+def test_rest_rejects_invalid_order_with_422(client: TestClient, price: str) -> None:
+    response = client.post("/order", json={"customerName": "Ana", "price": price, "tax": "0"})
 
     assert response.status_code == 422
     assert client.get("/order").json() == []
